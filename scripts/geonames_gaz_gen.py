@@ -59,10 +59,10 @@ def download_url(url, output_path):
                              miniters=1, desc=url.split('/')[-1]) as t:
         urllib.request.urlretrieve(url, filename=output_path, reporthook=t.update_to)
 
-def rows(reader, expand_ascii=True):
-    
+def rows(reader, expand_ascii=True, total=None):
+
     count = 0
-    for row in tqdm(reader, total=12237435): # approx
+    for row in tqdm(reader, total=total):
         try:
             alt_names = set()
             alt_names.add(row[1])
@@ -98,24 +98,30 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(prog="ATRIUM Geonames Gazetteer Generator")
 
-    parser.add_argument("-i","--input", default="./allCountries.zip",
-        help="Location of the Geonames data file")
+    parser.add_argument("-c", "--country", default="allCountries",
+        help="Geonames dump to use: a two-letter country code (e.g. GB) or allCountries")
+
+    parser.add_argument("-i","--input", default=None,
+        help="Location of the Geonames data file (default: ./<country>.zip)")
 
     parser.add_argument("-o", "--output", default="./locations.lst",
         help="TSV file to write gazetteer into")
 
     args = parser.parse_args()
 
-    datafile = Path(args.input)
-    
+    datafile = Path(args.input or f"./{args.country}.zip")
+
     if not datafile.exists():
-        download_url('https://download.geonames.org/export/dump/allCountries.zip',datafile)
+        download_url(f'https://download.geonames.org/export/dump/{args.country}.zip',datafile)
+
+    # the progress bar total is only known for the full dump
+    total = 12237435 if args.country == "allCountries" else None # approx
 
     with ZipFile(datafile) as zf:
-        with zf.open("allCountries.txt", 'r') as txtfile:
+        with zf.open(f"{args.country}.txt", 'r') as txtfile:
             reader = csv.reader(TextIOWrapper(txtfile,'utf-8'), delimiter='\t')
 
             with open(args.output, "w", encoding="utf-8") as outfile:
                 writer = csv.writer(outfile, delimiter='\t')
 
-                writer.writerows(rows(reader))
+                writer.writerows(rows(reader, total=total))
