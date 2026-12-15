@@ -2,7 +2,7 @@ import argparse
 import urllib.request
 
 
-import bigjson
+import ijson
 import csv
 import gzip
 
@@ -30,7 +30,9 @@ def rows(reader):
     missed = 0
     unlocated = 0
 
-    pleiades = bigjson.load(reader)["@graph"]
+    # stream one place at a time from the "@graph" array; use_float keeps
+    # coordinates as floats (ijson defaults to Decimal, which prints differently)
+    pleiades = ijson.items(reader, "@graph.item", use_float=True)
     
     for element in tqdm(pleiades, total=41480): # valid as of May 2025
         total += 1
@@ -97,7 +99,7 @@ if __name__ == "__main__":
     if not datafile.exists():
         download_url('https://atlantides.org/downloads/pleiades/json/pleiades-places-latest.json.gz',datafile)
 
-    with gzip.open(datafile,'rt', encoding='utf-8') as reader:
+    with gzip.open(datafile,'rb') as reader:
         with open(args.output, 'w', newline='') as tsvfile:
             writer = csv.writer(tsvfile, delimiter='\t', lineterminator='\n')
             for row in rows(reader):
