@@ -3,5 +3,8 @@
 locations.lst
 lists_c0_en.gazbin
 
+# dataset dumps the gazetteer scripts download into the current directory
+pleiades-places-latest.json.gz
+
 # make sure we don't commit a python virtual environment
 venv

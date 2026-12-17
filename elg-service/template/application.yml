@@ -1,5 +1,16 @@
+# Long reports need these raised from the base image's defaults.
+spring:
+  codec:
+    # Largest request body accepted (default 256KB, about 250k characters of text)
+    max-in-memory-size: 20MB
+
 gate:
   elg:
+    # The worker's own per-document limits (defaults 10s / 30s). Backstops only: keep
+    # them above the real-time controller's timeouts set in build.xml, because an
+    # interrupt from here can return a 200 with no annotations instead of an error.
+    interruptTimeout: 180s
+    killTimeout: 240s
     services:
       - path: "/process"
         gappLocation: "file:/application/application.xgapp"

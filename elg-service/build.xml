@@ -9,6 +9,16 @@
 
   <property name="dataset" value="unknown" />
 
+  <!-- Per-document limits (ms) for the real-time controller that wrapRt adds: after
+       gracefulTimeout it asks the running PR to stop, after timeout it kills it.
+       Override with e.g. -Dtimeout=200000. The XSL's own defaults (5 s / 10 s) are
+       too short for long reports (a 640k-character text took ~41 s).
+       This is the limit meant to fire: it fails cleanly with a 500 "Execution timeout
+       occurred". Keep it below interruptTimeout in template/application.yml, whose
+       interrupt can instead return a 200 with no annotations. -->
+  <property name="gracefulTimeout" value="120000" />
+  <property name="timeout" value="150000" />
+
   <!-- download a copy of aether ant tasks if we don't have them already
          NOTE: at some point switch to using Apache Maven Resolver for this -->
   <get src="http://search.maven.org/remotecontent?filepath=org/eclipse/aether/aether-ant-tasks/1.0.0.v20140518/aether-ant-tasks-1.0.0.v20140518-uber.jar" dest="aether-ant-tasks-uber.jar" verbose="true" skipexisting="true" />
@@ -45,7 +55,10 @@
             tofile="@{xgapp}.plain" />
       <xslt style="utils/wrap-in-realtime.xsl"
             in="@{xgapp}.plain"
-            out="@{xgapp}" />
+            out="@{xgapp}">
+        <param name="gracefulTimeout" expression="${gracefulTimeout}" />
+        <param name="timeout" expression="${timeout}" />
+      </xslt>
       <delete file="@{xgapp}.plain" />
     </sequential>
   </macrodef>
